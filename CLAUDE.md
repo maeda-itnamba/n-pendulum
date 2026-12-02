@@ -23,9 +23,15 @@ n重振り子のシミュレーター。計算はPython、画面はTypeScript。
 - 分からないことは推測で進めず、質問する
 - APIキーやパスワードを、コードやGitHubに書かない
 - 資料はすべてマークダウンで、日本語で書く
+- コードには「何をしているか」だけでなく「なぜそうしたか」をコメントで書く
+- コミットとプッシュの前に、必ず cd backend && uv run pytest を実行する。結果（何個通ったか）をPRの説明に書く
+- API・画面・データの形など、docs/design.md と違う作りにしたときは、同じPRの中で design.md も直す
+- ポートは計算サーバー 8100、画面 5180 を使う（ほかで使っているポートとぶつからないようにするため）
+  - 計算サーバー：uv run fastapi dev --port 8100
+  - 画面：vite.config.ts で server.port = 5180、strictPort = true にする
 
 ## よく使うコマンド
 
 - テスト：cd backend && uv run pytest
-- APIの起動：cd backend && uv run fastapi dev
-- 画面の起動：cd frontend && npm run dev
+- APIの起動：cd backend && uv run fastapi dev --port 8100
+- 画面の起動：cd frontend && npm run dev（ポート 5180）
