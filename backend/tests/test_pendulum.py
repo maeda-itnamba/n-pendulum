@@ -143,3 +143,26 @@ def test_energy_is_conserved_without_gravity():
     p = NPendulum(mass=[1.0, 1.0], length=[1.0, 1.0], g=0.0)
     ys = simulate(p, [0.0, 1.0], [3.0, -2.0], dt=0.001, duration=10.0)
     assert max_energy_drift(p, ys) < 1e-4
+
+
+def test_batched_calls_match_one_by_one():
+    # API では全ステップぶんをまとめて計算する（Python の for ループより速いため）。
+    # まとめて計算しても、1ステップずつ計算したのと同じ答えになることを確かめる
+    rng = np.random.default_rng(1)
+    n = 4
+    p = NPendulum(mass=rng.uniform(0.5, 2, n), length=rng.uniform(0.5, 2, n), g=G)
+    ys = rng.uniform(-3, 3, (50, 2 * n))
+    theta, omega = ys[:, :n], ys[:, n:]
+
+    alpha = p.angular_acceleration(theta, omega)
+    energy = p.energy(ys)
+    accel = p.tip_acceleration(theta, omega)
+    x, y = p.tip_position(theta)
+
+    assert alpha.shape == (50, n)
+    assert energy.shape == accel.shape == x.shape == y.shape == (50,)
+    for i in range(50):
+        assert np.allclose(alpha[i], p.angular_acceleration(theta[i], omega[i]), atol=1e-12)
+        assert energy[i] == pytest.approx(p.energy(ys[i]), abs=1e-12)
+        assert accel[i] == pytest.approx(p.tip_acceleration(theta[i], omega[i]), abs=1e-12)
+        assert (x[i], y[i]) == (pytest.approx(p.tip_position(theta[i])[0]), pytest.approx(p.tip_position(theta[i])[1]))
