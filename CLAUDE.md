@@ -33,5 +33,6 @@ n重振り子のシミュレーター。計算はPython、画面はTypeScript。
 ## よく使うコマンド
 
 - テスト：cd backend && uv run pytest
+- 画面のテスト：cd frontend && npm test（型のチェックは npx tsc）
 - APIの起動：cd backend && uv run fastapi dev --port 8100
 - 画面の起動：cd frontend && npm run dev（ポート 5180）
