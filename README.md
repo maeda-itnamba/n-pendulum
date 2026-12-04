@@ -7,7 +7,31 @@ n重振り子（振り子をn個つないだもの）の動きを計算して、
 
 ## 状況
 
-ステップ1（環境構築）。まだコードはありません。
+ステップ3-3（描画）まで。決まった条件（二重振り子）で計算し、Canvas で再生します。
+
+## 動かし方
+
+ターミナルを2つ開き、計算サーバーと画面を両方起動します。
+
+```bash
+cd backend && uv sync && uv run fastapi dev --port 8100
+```
+
+```bash
+cd frontend && npm install && npm run dev
+```
+
+ブラウザで http://localhost:5180 を開きます。計算サーバーの API は http://localhost:8100/docs から試せます。
+
+## テスト
+
+```bash
+cd backend && uv run pytest
+```
+
+```bash
+cd frontend && npm test
+```
 
 ## フォルダ構成
 
