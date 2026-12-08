@@ -8,8 +8,25 @@
   <body>
     <main>
       <h1>n重振り子シミュレーター</h1>
-      <canvas id="stage"></canvas>
-      <p id="status" aria-live="polite"></p>
+      <div class="layout">
+        <section class="viewer">
+          <canvas id="stage" aria-label="振り子の動き"></canvas>
+          <div class="buttons">
+            <button id="play" type="button">▶ 再生</button>
+            <button id="pause" type="button">■ 停止</button>
+            <button id="reset" type="button">↺ リセット</button>
+          </div>
+          <p id="status" aria-live="polite"></p>
+        </section>
+        <section class="settings" aria-label="条件">
+          <div class="field">
+            <label for="n">振り子の数 n</label>
+            <select id="n"></select>
+          </div>
+          <div id="global-fields"></div>
+          <div id="node-fields"></div>
+        </section>
+      </div>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

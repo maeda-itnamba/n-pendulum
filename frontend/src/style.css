@@ -47,7 +47,7 @@ body {
 }
 
 main {
-  max-width: 960px;
+  max-width: 1100px;
   margin: 0 auto;
   padding: 16px;
 }
@@ -57,12 +57,25 @@ h1 {
   margin: 0 0 12px;
 }
 
+/* スマホでは縦に並べる（Canvas → ボタン → 条件）。広い画面では Canvas の右に条件を置く */
+.layout {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 760px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: start;
+  }
+}
+
 /* 正方形にして、どの向きに振れても同じ余白になるようにする。スマホの幅では画面いっぱいに縮む */
 #stage {
   display: block;
   width: 100%;
   aspect-ratio: 1 / 1;
-  max-height: 80vh;
+  max-height: 75vh;
   background: var(--stage);
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -72,4 +85,99 @@ h1 {
   margin: 8px 0 0;
   color: var(--muted);
   font-variant-numeric: tabular-nums; /* 数字の幅をそろえ、時刻が変わっても文字がガタガタ動かないようにする */
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* 指で押しやすいように、高さを 44px 以上にする */
+button {
+  flex: 1;
+  min-height: 44px;
+  font: inherit;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--stage);
+  color: var(--fg);
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+#play:not(:disabled) {
+  background: var(--bob);
+  border-color: var(--bob);
+  color: var(--stage);
+}
+
+.settings {
+  display: grid;
+  gap: 12px;
+}
+
+#global-fields,
+#node-fields {
+  display: grid;
+  gap: 12px;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+}
+
+.field label {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+/* スライダーは残りの幅いっぱい、数値入力は数字が見える幅に固定する */
+.field-inputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px;
+  gap: 8px;
+  align-items: center;
+}
+
+.field-inputs input[type="range"] {
+  width: 100%;
+  accent-color: var(--bob);
+}
+
+input[type="number"],
+select {
+  width: 100%;
+  min-height: 36px;
+  font: inherit;
+  /* スマホで 16px より小さいと、入力のときに画面が勝手に拡大されるため */
+  font-size: 16px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--stage);
+  color: var(--fg);
+}
+
+details.node {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: var(--stage);
+}
+
+details.node[open] {
+  display: grid;
+  gap: 10px;
+}
+
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 28px;
 }
