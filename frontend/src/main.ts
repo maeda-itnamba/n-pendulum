@@ -79,9 +79,10 @@ async function main(): Promise<void> {
   try {
     play(await simulate(REQUEST));
   } catch (e) {
-    // 計算サーバーが起動していないときは fetch そのものが失敗する（ApiError ではない）
+    // simulate() は、計算サーバーが止まっているとき（502〜504）も、通信できないときも ApiError にして、
+    // 読めるメッセージを入れてくれる（api.ts）。それ以外の例外は、画面のプログラムのまちがい
     status.textContent =
-      e instanceof ApiError ? `エラー：${e.message}` : "計算サーバーにつながりません。起動しているか確かめてください";
+      e instanceof ApiError ? `エラー：${e.message}` : `画面のエラー：${String(e)}`;
   }
 }
 

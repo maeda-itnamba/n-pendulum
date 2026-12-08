@@ -61,6 +61,18 @@ describe("simulate", () => {
     }
   });
 
+  it("通信そのものができないとき（オフラインなど）も ApiError にする", async () => {
+    // proxy 経由なので、計算サーバーが止まっていても fetch は失敗しない（502 が返る）。
+    // fetch が失敗するのは、画面のサーバーにも届かないとき（ネットワークが切れているなど）だけ
+    const fn = async () => {
+      throw new TypeError("Failed to fetch");
+    };
+    const error = await simulate(request, fn).catch((e) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.status).toBe(0);
+    expect(error.message).toContain("ネットワーク");
+  });
+
   it("サーバーが落ちているなど JSON でない返事でもエラーにする", async () => {
     const fn = async () => new Response("Internal Server Error", { status: 500 });
     const error = await simulate(request, fn).catch((e) => e);

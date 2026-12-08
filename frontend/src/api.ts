@@ -40,11 +40,19 @@ export async function simulate(
 ): Promise<SimulateResponse> {
   // ポート番号を書かず、画面と同じ場所の /api に送る。
   // 開発では Vite が、本番では Firebase Hosting が計算サーバーに渡す（vite.config.ts）
-  const res = await fetchFn("/api/simulate", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(req),
-  });
+  let res: Response;
+  try {
+    res = await fetchFn("/api/simulate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(req),
+    });
+  } catch {
+    // proxy 経由なので、計算サーバーが止まっていても fetch は失敗せず、502〜504 が返る（下の errorMessage）。
+    // fetch そのものが失敗するのは、画面のサーバーにも届かないとき（ネットワークが切れているなど）だけ。
+    // 呼ぶ側が場合分けしなくて済むように、これも ApiError にそろえる（ステータスコードがないので 0）
+    throw new ApiError("通信できませんでした。ネットワークにつながっているか確かめてください", 0);
+  }
   if (!res.ok) {
     throw new ApiError(await errorMessage(res), res.status);
   }
