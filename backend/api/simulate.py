@@ -17,6 +17,8 @@ DECIMALS = 4
 # 全ステップのエネルギーや加速度をまとめて計算するとき、一度に扱うステップ数。
 # 10万ステップ × n=8 を一度に計算すると、途中の配列で数百MBのメモリを使うため、分けて計算する
 CHUNK = 10_000
+# 先端の加速度の最大値を探すとき、これより差が小さい（0.01% 未満の）値は同じ大きさとみなす（run_simulation の説明を参照）
+PEAK_TOLERANCE = 1e-4
 
 
 def frame_indices(steps: int, dt: float) -> np.ndarray:
@@ -46,7 +48,16 @@ def run_simulation(req: SimulateRequest) -> SimulateResponse:
         energies[start : start + CHUNK] = p.energy(part)
         accels[start : start + CHUNK] = p.tip_acceleration(part[:, : p.n], part[:, p.n :])
 
-    peak = int(np.argmax(accels))
+    # 最大値の地点を選ぶ。摩擦がないので、同じ動きをくり返すと同じ大きさの最大が何度も来る（例：振り子が真下を通るたび）。
+    # 計算は dt ごとなので、回ごとに値が7けた目あたりでわずかに違い、ただ一番大きい値を選ぶと、
+    # たまたま真下に近かった後の回が選ばれてしまう。そこで、最大との差が PEAK_TOLERANCE 未満なら同じ大きさとみなし、
+    # その中でいちばん早い山を選ぶ（画面の表示は小数2桁なので、この差は見分けられない）
+    threshold = accels.max() * (1 - PEAK_TOLERANCE)
+    peak = int(np.argmax(accels >= threshold))  # 基準を超えた最初の番号
+    # 基準を超えた最初の点は、山の登り坂の途中（真下の少し手前）にある。
+    # 値が増えている間は先へ進み、その山のいちばん上（真下）まで行く
+    while peak + 1 < len(accels) and accels[peak + 1] > accels[peak]:
+        peak += 1
     peak_x, peak_y = p.tip_position(ys[peak, : p.n])
 
     idx = frame_indices(req.steps, req.dt)
