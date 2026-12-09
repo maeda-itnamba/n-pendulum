@@ -12,7 +12,9 @@ import { fitViewport } from "./geometry";
 import { FIELDS, N_MAX, N_MIN, defaultParams, resizeNodes, toRequest, type NodeParams } from "./params";
 import { stateAt } from "./playback";
 import { Player } from "./player";
-import { drawPendulum, type Colors } from "./renderer";
+import { isMarkerVisible, markerLabel } from "./marker";
+import { drawMarker, drawPendulum, drawTrail, type Colors } from "./renderer";
+import { buildTrail } from "./trail";
 import "./style.css";
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
@@ -152,6 +154,10 @@ function readColors(): Colors {
     rod: css.getPropertyValue("--rod").trim(),
     bob: css.getPropertyValue("--bob").trim(),
     pivot: css.getPropertyValue("--pivot").trim(),
+    trail: css.getPropertyValue("--trail").trim(),
+    mark: css.getPropertyValue("--mark").trim(),
+    text: css.getPropertyValue("--fg").trim(),
+    background: css.getPropertyValue("--stage").trim(),
   };
 }
 
@@ -208,7 +214,18 @@ function frame(now: number): void {
 
   ctx.clearRect(0, 0, size.width, size.height);
   const totalLength = lengths.reduce((a, b) => a + b, 0);
-  drawPendulum(ctx, theta, lengths, masses, fitViewport(totalLength, size.width, size.height), colors);
+  const vp = fitViewport(totalLength, size.width, size.height);
+  // 描く順番：軌跡 → 振り子 → マーク。後に描いたものが手前に見えるので、
+  // おもりが軌跡に隠れず、マークの文字が振り子に隠れないようにする
+  if (computed) {
+    const { result, player } = computed;
+    drawTrail(ctx, buildTrail(result.t, result.theta, lengths, player.time(now)), vp, colors.trail);
+  }
+  drawPendulum(ctx, theta, lengths, masses, vp, colors);
+  if (computed && isMarkerVisible(computed.result.max_tip_accel, computed.player.time(now))) {
+    const m = computed.result.max_tip_accel;
+    drawMarker(ctx, m, markerLabel(m), vp, size.width, colors);
+  }
   // 描いた回数を記録しておく。なめらかに動いているか（1秒に何回描けたか）を確かめるときに使う
   canvas.dataset.drawn = String(++drawn);
 

@@ -8,6 +8,8 @@
   --rod: #59636e;
   --bob: #2f6fde;
   --pivot: #1f2328;
+  --trail: #2f6fde;
+  --mark: #d1242f;
   color-scheme: light dark;
 }
 
@@ -21,6 +23,8 @@
     --rod: #9aa4af;
     --bob: #6ea8ff;
     --pivot: #e6e8eb;
+    --trail: #6ea8ff;
+    --mark: #ff6b6b;
   }
 }
 
@@ -33,6 +37,8 @@
   --rod: #9aa4af;
   --bob: #6ea8ff;
   --pivot: #e6e8eb;
+  --trail: #6ea8ff;
+  --mark: #ff6b6b;
 }
 
 * {
