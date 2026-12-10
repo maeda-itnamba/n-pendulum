@@ -1,6 +1,7 @@
 // Canvas に振り子を描く。位置の計算は geometry.ts に任せ、ここでは「どう描くか」だけを書く
 
 import { bobPositions, toCanvas, type Viewport } from "./geometry";
+import { labelPosition } from "./marker";
 import type { TrailPoint } from "./trail";
 
 export interface Colors {
@@ -76,13 +77,18 @@ export function drawTrail(ctx: CanvasRenderingContext2D, points: TrailPoint[], v
   ctx.restore();
 }
 
+// マークの文字の大きさ（px）と、1行の高さ（px）。
+// 高さは文字の大きさより少し大きくして、縁取り（線の幅 4px の半分）や「g」のような下に出る部分も端で切れないようにする
+const FONT_SIZE = 13;
+const LABEL_HEIGHT = 17;
+
 // 先端の加速度がいちばん大きかった地点の ✕ マークと、その横の文字
 export function drawMarker(
   ctx: CanvasRenderingContext2D,
   at: { x: number; y: number },
   label: string,
   vp: Viewport,
-  canvasWidth: number,
+  canvasSize: { width: number; height: number },
   colors: Colors,
 ): void {
   const p = toCanvas(at, vp);
@@ -98,19 +104,18 @@ export function drawMarker(
   ctx.lineTo(p.x - r, p.y + r);
   ctx.stroke();
 
-  // 文字は ✕ の右に書く。右端からはみ出すときは左に書く（スマホの幅では Canvas が狭いため）
-  ctx.font = "13px system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans JP', sans-serif";
-  ctx.textBaseline = "middle";
+  // 文字の位置は labelPosition が決める（右に書けなければ左、それでも端からはみ出すなら Canvas の中に収める）。
+  // 位置の決め方をテストできるように、描く処理と分けている
+  ctx.font = `${FONT_SIZE}px system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans JP', sans-serif`;
+  ctx.textBaseline = "top";
   const width = ctx.measureText(label).width;
-  const gap = r + 6;
-  const toLeft = p.x + gap + width > canvasWidth - 4;
-  const x = toLeft ? p.x - gap - width : p.x + gap;
+  const { x, y } = labelPosition(p, { width, height: LABEL_HEIGHT }, canvasSize);
   // 軌跡や棒と重なっても読めるように、文字の後ろに背景と同じ色の縁取りを付ける
   ctx.lineWidth = 4;
   ctx.lineJoin = "round";
   ctx.strokeStyle = colors.background;
-  ctx.strokeText(label, x, p.y);
+  ctx.strokeText(label, x, y);
   ctx.fillStyle = colors.text;
-  ctx.fillText(label, x, p.y);
+  ctx.fillText(label, x, y);
   ctx.restore();
 }

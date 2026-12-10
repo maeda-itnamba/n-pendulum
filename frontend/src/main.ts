@@ -224,7 +224,7 @@ function frame(now: number): void {
   drawPendulum(ctx, theta, lengths, masses, vp, colors);
   if (computed && isMarkerVisible(computed.result.max_tip_accel, computed.player.time(now))) {
     const m = computed.result.max_tip_accel;
-    drawMarker(ctx, m, markerLabel(m), vp, size.width, colors);
+    drawMarker(ctx, m, markerLabel(m), vp, size, colors);
   }
   // 描いた回数を記録しておく。なめらかに動いているか（1秒に何回描けたか）を確かめるときに使う
   canvas.dataset.drawn = String(++drawn);
