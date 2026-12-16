@@ -1,0 +1,9 @@
+# gcloud run deploy --source backend のときに、Google Cloud へ送らないもの。
+# .dockerignore はコンテナに入れないものを決めるが、送る前に外すのはこのファイル。
+# とくに .venv は大きいので、送ると時間がかかる
+.gcloudignore
+.venv
+__pycache__
+.pytest_cache
+tests
+scripts
