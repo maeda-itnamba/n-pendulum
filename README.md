@@ -44,3 +44,49 @@ n-pendulum/
 ├── CLAUDE.md     AI向けのプロジェクト説明書
 └── README.md
 ```
+
+## 公開の手順
+
+URL: https://n-pendulum-2026121023.web.app
+
+1. リポジトリを clone してプロジェクトを選ぶ
+
+```bash
+git clone https://github.com/maeda-itnamba/n-pendulum.git
+```
+
+```bash
+cd n-pendulum
+```
+
+```bash
+gcloud config set project n-pendulum-2026121023
+```
+
+2. 計算サーバーを公開する
+
+```bash
+gcloud run deploy n-pendulum-api --source backend --region asia-northeast1 --max-instances 1 --min-instances 0 --cpu 1 --memory 512Mi --concurrency 2 --timeout 30 --allow-unauthenticated
+```
+
+3. 画面を公開する
+
+```bash
+npm --prefix frontend ci
+```
+
+```bash
+firebase deploy --only hosting
+```
+
+## 計算サーバーの止め方
+
+- 一時的に止める
+```bash
+gcloud run services remove-iam-policy-binding n-pendulum-api --region asia-northeast1 --member=allUsers --role=roles/run.invoker
+```
+
+- 完全に止める
+```bash
+gcloud run services delete n-pendulum-api --region asia-northeast1
+```

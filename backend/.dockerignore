@@ -1,0 +1,6 @@
+# コンテナに入れないもの。手元の仮想環境（.venv）は Windows 用などで中身がちがううえに大きいので、とくに入れない
+.venv
+__pycache__
+.pytest_cache
+tests
+scripts
