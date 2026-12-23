@@ -1,5 +1,3 @@
-// 振り子の位置の計算と、物理の座標から Canvas の座標への変換
-// 画面に関係しない計算だけをここに集め、ブラウザがなくてもテストできるようにしている
 // 向きは docs/design.md 2.1 の約束：支点が原点、x は右が正、y は上が正、θ は真下が 0 で反時計回りが正
 
 export interface Point {
@@ -36,6 +34,13 @@ export function fitViewport(totalLength: number, width: number, height: number):
     originY: height / 2,
     scale: (Math.min(width, height) / 2) * 0.9 / totalLength,
   };
+}
+
+// n 個の節を、どれもいちばん長く（maxLength）したときがちょうど収まる拡大率にする（plan.md 5-2）。
+// 今の長さの合計で拡大率を決めると、n=1 で 0.5 m も 2 m も同じ大きさに見え、長さを変えた手ごたえがない。
+// 拡大率を n だけで決めれば、長さを変えると振り子の大きさが変わり、いちばん長くしても画面からはみ出さない
+export function viewportForNodes(n: number, maxLength: number, width: number, height: number): Viewport {
+  return fitViewport(n * maxLength, width, height);
 }
 
 // Canvas は y が下向きなので、物理の y（上が正）の符号を反対にする（design.md 2.1）
