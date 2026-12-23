@@ -8,13 +8,15 @@
 
 import { ApiError, simulate, type SimulateRequest, type SimulateResponse } from "./api";
 import { createField, type Field } from "./controls";
-import { fitViewport } from "./geometry";
+import { viewportForNodes } from "./geometry";
 import { FIELDS, N_MAX, N_MIN, defaultParams, resizeNodes, toRequest, type NodeParams } from "./params";
 import { stateAt } from "./playback";
 import { Player } from "./player";
 import { isMarkerVisible, markerLabel } from "./marker";
 import { drawMarker, drawPendulum, drawTrail, type Colors } from "./renderer";
+import { Redraw } from "./redraw";
 import { buildTrail } from "./trail";
+import { computingLabel } from "./waiting";
 import "./style.css";
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
@@ -36,7 +38,11 @@ let computed: { request: SimulateRequest; result: SimulateResponse; player: Play
 // 計算を頼んだ回数の番号。計算中に条件が変わったとき、古い結果が後から届いても使わないようにするため
 let requestId = 0;
 let computing = false;
+// 計算を頼んだ時刻（performance.now()）。待っている秒数を表示するために使う（plan.md 5-1）
+let computingSince = 0;
 let errorMessage = "";
+// 止まっているときは、何かが変わったときだけ描く（plan.md 5-3）
+const redraw = new Redraw();
 
 // --- 入力欄 ---
 
@@ -109,6 +115,7 @@ playButton.addEventListener("click", async () => {
   const request = toRequest(params);
   const id = ++requestId;
   computing = true;
+  computingSince = performance.now();
   errorMessage = "";
   updateUi();
   try {
@@ -138,8 +145,10 @@ resetButton.addEventListener("click", () => {
   updateUi();
 });
 
-// ボタンを押せるかどうかを、今の状態に合わせる
+// ボタンを押せるかどうかを、今の状態に合わせる。
+// 値の変更・ボタン・計算結果の到着・再生の終わりは、どれもここを通るので、ここで「描き直して」と頼む
 function updateUi(): void {
+  redraw.request();
   const state = computed?.player.state;
   playButton.disabled = computing || state === "playing";
   pauseButton.disabled = state !== "playing";
@@ -174,8 +183,15 @@ function resizeCanvas(): { width: number; height: number } {
 let size = resizeCanvas();
 let colors = readColors();
 // 表示の大きさは、ウィンドウの大きさだけでなく、入力欄の開け閉めでも変わるので、Canvas そのものを見張る
-new ResizeObserver(() => (size = resizeCanvas())).observe(canvas);
-window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => (colors = readColors()));
+// 大きさや色が変わったときも、止まっている間の絵を描き直す（Canvas の大きさを変えると、絵が消えるため）
+new ResizeObserver(() => {
+  size = resizeCanvas();
+  redraw.request();
+}).observe(canvas);
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+  colors = readColors();
+  redraw.request();
+});
 
 let drawn = 0;
 let lastState: string | undefined;
@@ -201,7 +217,7 @@ function frame(now: number): void {
     theta = req.theta0;
     lengths = req.length;
     masses = req.mass;
-    label = computing ? "計算中…" : "「再生」を押すと計算して動かします";
+    label = computing ? computingLabel(now - computingSince) : "「再生」を押すと計算して動かします";
   }
   const status = errorMessage || label;
   if (statusEl.textContent !== status) statusEl.textContent = status;
@@ -212,9 +228,18 @@ function frame(now: number): void {
     updateUi();
   }
 
+  // 文字の表示とボタンの状態は上で毎コマ合わせる（計算中の秒数が増えていくため）。
+  // Canvas に描くのは、再生中か、何かが変わったときだけ。
+  // ループ（requestAnimationFrame）は止めずに回し続け、描かないコマはここで終える。
+  // ループを止めると、また始めるときに2本目が重なるおそれがある（下の、ループを1本だけにする理由と同じ）
+  if (!redraw.shouldDraw(state === "playing")) {
+    requestAnimationFrame(frame);
+    return;
+  }
+
   ctx.clearRect(0, 0, size.width, size.height);
-  const totalLength = lengths.reduce((a, b) => a + b, 0);
-  const vp = fitViewport(totalLength, size.width, size.height);
+  // 拡大率は n だけで決める。長さを変えたら、画面の上の振り子の大きさも変わるようにするため（plan.md 5-2）
+  const vp = viewportForNodes(lengths.length, FIELDS.length.max, size.width, size.height);
   // 描く順番：軌跡 → 振り子 → マーク。後に描いたものが手前に見えるので、
   // おもりが軌跡に隠れず、マークの文字が振り子に隠れないようにする
   if (computed) {
