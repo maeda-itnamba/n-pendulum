@@ -15,9 +15,11 @@ export interface Colors {
 }
 
 // おもりの半径（px）。質量に比例させると重いおもりが大きくなりすぎるので、
-// 体積が質量に比例すると考えて 3 乗根にする（m=1 で基準の大きさ、m=10 で約2.2倍）
-function bobRadius(mass: number, vp: Viewport, totalLength: number): number {
-  const base = Math.max(4, Math.min(14, vp.scale * totalLength * 0.04));
+// 体積が質量に比例すると考えて 3 乗根にする（m=1 で基準の大きさ、m=10 で約2.2倍）。
+// 基準の大きさは、振り子を描く円（短い辺の半分の 90%）の 4% にする。
+// 棒の長さで決めると、長さを変えただけでおもりの大きさまで変わり、質量が変わったように見えてしまうため（plan.md 5-2）
+function bobRadius(mass: number, vp: Viewport): number {
+  const base = Math.max(4, Math.min(14, Math.min(vp.originX, vp.originY) * 0.9 * 0.04));
   return base * Math.cbrt(mass);
 }
 
@@ -29,7 +31,6 @@ export function drawPendulum(
   vp: Viewport,
   colors: Colors,
 ): void {
-  const totalLength = length.reduce((a, b) => a + b, 0);
   const pivot = toCanvas({ x: 0, y: 0 }, vp);
   const bobs = bobPositions(theta, length).map((p) => toCanvas(p, vp));
 
@@ -52,7 +53,7 @@ export function drawPendulum(
   ctx.fillStyle = colors.bob;
   bobs.forEach((b, j) => {
     ctx.beginPath();
-    ctx.arc(b.x, b.y, bobRadius(mass[j], vp, totalLength), 0, Math.PI * 2);
+    ctx.arc(b.x, b.y, bobRadius(mass[j], vp), 0, Math.PI * 2);
     ctx.fill();
   });
 }
